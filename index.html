@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02060d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2302060d'/%3E%3Ccircle cx='50' cy='50' r='28' fill='none' stroke='%2319d3ff' stroke-width='5'/%3E%3Ccircle cx='50' cy='50' r='12' fill='%2319d3ff'/%3E%3C/svg%3E">
+<title>JARVIS</title>
+<style>
+:root{
+  --bg:#02060d; --bg2:#06111f; --glass:rgba(10,30,52,.55); --line:rgba(0,210,255,.22);
+  --cyan:#19d3ff; --blue:#3b82f6; --text:#d8f3ff; --muted:#7fa5b8; --warn:#ffb74d; --err:#ff6b6b;
+  --font:"Inter","SF Pro Display","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{
+  font-family:var(--font); color:var(--text); font-size:15px; line-height:1.45;
+  background:
+    radial-gradient(1200px 700px at 50% -10%,rgba(25,120,200,.28),transparent 60%),
+    linear-gradient(rgba(0,210,255,.035) 1px,transparent 1px) 0 0/44px 44px,
+    linear-gradient(90deg,rgba(0,210,255,.035) 1px,transparent 1px) 0 0/44px 44px,
+    var(--bg);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  min-height:100dvh;
+}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px 20px}
+.greet{font-size:20px;font-weight:600;letter-spacing:.04em}
+.date{color:var(--muted);font-size:13px}
+.clock{font-size:34px;font-weight:300;letter-spacing:.12em;color:var(--cyan);text-shadow:0 0 18px rgba(25,211,255,.6);font-variant-numeric:tabular-nums}
+.pills{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted);background:var(--glass);white-space:nowrap}
+.pill.ok{color:var(--cyan);border-color:rgba(25,211,255,.6);box-shadow:0 0 10px rgba(25,211,255,.25)}
+.pill.warn{color:var(--warn);border-color:rgba(255,183,77,.5)}
+.pill.err{color:var(--err);border-color:rgba(255,107,107,.5)}
+
+.grid{display:grid;grid-template-columns:minmax(240px,1fr) minmax(340px,1.5fr) minmax(240px,1fr);grid-template-areas:"left center right";gap:16px;padding:8px 20px 24px;align-items:start}
+.left{grid-area:left}.center{grid-area:center}.right{grid-area:right}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+.panel{
+  background:var(--glass); border:1px solid var(--line); border-radius:18px; padding:14px 16px;
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  box-shadow:0 0 0 1px rgba(255,255,255,.02) inset,0 10px 40px rgba(0,0,0,.35);
+}
+.panel h2{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin-bottom:10px;display:flex;gap:8px;align-items:baseline}
+.panel h2 small{color:var(--muted);letter-spacing:.04em;text-transform:none;font-weight:400}
+.muted{color:var(--muted)}
+
+.orbwrap{position:relative}
+#orb{width:100%;aspect-ratio:1/1;max-height:380px;display:block;cursor:pointer;touch-action:manipulation}
+.orbstate{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan)}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+.btn{
+  font:inherit;color:var(--text);background:rgba(25,211,255,.12);border:1px solid rgba(25,211,255,.5);
+  border-radius:12px;padding:9px 16px;cursor:pointer;transition:.15s;min-height:40px
+}
+.btn:hover{background:rgba(25,211,255,.25);box-shadow:0 0 14px rgba(25,211,255,.35)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+.btn.on{background:rgba(25,211,255,.28);box-shadow:0 0 16px rgba(25,211,255,.45)}
+.btn.small{padding:6px 12px;min-height:36px}
+.btn:disabled{opacity:.5;cursor:default}
+
+input{
+  font:inherit;color:var(--text);background:rgba(2,10,20,.7);border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;min-width:0;width:100%;outline:none
+}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(25,211,255,.15)}
+.composer,.inline{display:flex;gap:8px}
+.inline{margin-bottom:10px}
+
+.chat{display:flex;flex-direction:column;gap:10px}
+.log{display:flex;flex-direction:column;gap:8px;max-height:36vh;min-height:120px;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
+.msg{padding:9px 12px;border-radius:14px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
+.msg.user{align-self:flex-end;background:rgba(59,130,246,.25);border:1px solid rgba(59,130,246,.5)}
+.msg.jarvis{align-self:flex-start;background:rgba(25,211,255,.09);border:1px solid var(--line)}
+.msg.system{align-self:center;color:var(--muted);font-size:13px;border:1px dashed var(--line)}
+.msg.error{align-self:flex-start;color:var(--err);border:1px solid rgba(255,107,107,.5);background:rgba(255,107,107,.08)}
+.msg .tools{display:block;margin-top:4px;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.confirm{align-self:flex-start;border:1px solid rgba(255,183,77,.6);background:rgba(255,183,77,.08);border-radius:14px;padding:10px 12px}
+.confirm .row{display:flex;gap:8px;margin-top:8px}
+.quick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{font:inherit;font-size:13px;color:var(--text);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+.chip:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(25,211,255,.3)}
+
+.list{list-style:none;padding:0;display:flex;flex-direction:column;gap:7px}
+.list li{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.list li.done span{text-decoration:line-through;color:var(--muted)}
+.list input[type=checkbox]{width:18px;height:18px;margin-top:2px;accent-color:var(--cyan);flex:none}
+.list .del{margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}
+.list.news a{color:var(--text);text-decoration:none}
+.list.news a:hover{color:var(--cyan)}
+.list.act li{color:var(--muted);font-size:13px}
+.list.act time{color:var(--cyan);font-variant-numeric:tabular-nums;flex:none}
+
+.wnow{display:flex;align-items:baseline;gap:10px}
+.wtemp{font-size:38px;font-weight:300;color:var(--cyan)}
+.wdays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.wday{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:12px;color:var(--muted)}
+.wday b{display:block;color:var(--text);font-weight:500}
+
+.sys{display:grid;gap:8px}
+.bar{height:6px;border-radius:6px;background:rgba(25,211,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));box-shadow:0 0 10px var(--cyan)}
+.sys .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+
+@media (max-width:980px){
+  .grid{grid-template-columns:1fr;grid-template-areas:"center" "left" "right";padding:8px 14px 24px}
+  .top{grid-template-columns:1fr auto;padding:12px 14px}
+  .pills{grid-column:1/-1;justify-content:flex-start}
+  .clock{font-size:28px}
+  #orb{max-height:260px}
+  .log{max-height:44vh}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hello">
+    <div class="greet" id="greet">JARVIS</div>
+    <div class="date" id="date"></div>
+  </div>
+  <div class="clock" id="clock">--:--</div>
+  <div class="pills">
+    <span class="pill" id="pillApi">API …</span>
+    <span class="pill" id="pillMic">Mikro aus</span>
+    <span class="pill" id="pillSys">System …</span>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="col center">
+    <div class="orbwrap">
+      <canvas id="orb" aria-label="JARVIS Visualisierung"></canvas>
+      <div class="orbstate" id="orbState">Bereit</div>
+    </div>
+    <div class="controls">
+      <button id="btnMic" class="btn" type="button">🎙 Zuhören starten</button>
+      <button id="btnTts" class="btn ghost" type="button">🔊 Stimme an</button>
+      <button id="btnStop" class="btn ghost" type="button">⏹ Stopp</button>
+    </div>
+    <div class="panel chat">
+      <div id="log" class="log" aria-live="polite"></div>
+      <form id="form" class="composer" autocomplete="off">
+        <input id="input" type="text" placeholder="Schreibe oder sage „Hey Jarvis …“" enterkeyhint="send">
+        <button class="btn" type="submit">Senden</button>
+      </form>
+    </div>
+    <div class="quick" id="quick"></div>
+  </section>
+
+  <section class="col left">
+    <div class="panel">
+      <h2>Wetter <small id="wCity"></small></h2>
+      <form id="wForm" class="inline" autocomplete="off"><input id="wInput" type="text" placeholder="Stadt ändern"><button class="btn small" type="submit">OK</button><button class="btn small ghost" id="wLoc" type="button" title="Meinen Standort nutzen">📍</button></form>
+      <div id="weather" class="muted">Lade …</div>
+    </div>
+    <div class="panel">
+      <h2>Aufgaben</h2>
+      <form id="taskForm" class="inline" autocomplete="off">
+        <input id="taskInput" type="text" placeholder="Neue Aufgabe">
+        <button class="btn small" type="submit">+</button>
+      </form>
+      <ul id="tasks" class="list"></ul>
+    </div>
+  </section>
+
+  <section class="col right">
+    <div class="panel">
+      <h2>Nachrichten</h2>
+      <ul id="news" class="list news"><li class="muted">Lade …</li></ul>
+    </div>
+    <div class="panel">
+      <h2>Letzte Aktivitäten</h2>
+      <ul id="activity" class="list act"></ul>
+    </div>
+    <div class="panel">
+      <h2>Systemstatus</h2>
+      <div id="system" class="sys"></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ---------- Lokales Backend im Browser (ersetzt den Node-Server) ---------- */
+const MODEL = 'claude-sonnet-5-5', TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin';
+const LS = { get(k, d) { try { const v = localStorage.getItem('j_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('j_' + k, JSON.stringify(v)); } catch { /* voll/blockiert */ } } };
+const db = { tasks: LS.get('tasks', []), notes: LS.get('notes', []), reminders: LS.get('reminders', []), events: LS.get('events', []), activity: LS.get('activity', []), prefs: LS.get('prefs', { name: '', city: 'Berlin' }) };
+const save = () => Object.keys(db).forEach(k => LS.set(k, db[k]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const log = t => { db.activity.unshift({ t: new Date().toISOString(), text: t }); db.activity = db.activity.slice(0, 50); save(); };
+const fmt = (d, o) => new Date(d).toLocaleString('de-DE', { timeZone: TZ, ...o });
+const getKey = () => LS.get('apikey', '');
+function setKey() {
+  const k = prompt('Claude API-Schlüssel eingeben (wird nur in diesem Browser gespeichert):', getKey());
+  if (k === null) return; LS.set('apikey', k.trim()); loadStatus();
+}
+
+const WMO = { 0: 'klar', 1: 'überwiegend klar', 2: 'teilweise bewölkt', 3: 'bedeckt', 45: 'Nebel', 48: 'Reifnebel', 51: 'leichter Nieselregen', 53: 'Nieselregen', 55: 'starker Nieselregen', 61: 'leichter Regen', 63: 'Regen', 65: 'starker Regen', 66: 'gefrierender Regen', 67: 'starker gefrierender Regen', 71: 'leichter Schneefall', 73: 'Schneefall', 75: 'starker Schneefall', 77: 'Schneegriesel', 80: 'leichte Schauer', 81: 'Schauer', 82: 'heftige Schauer', 85: 'Schneeschauer', 86: 'starke Schneeschauer', 95: 'Gewitter', 96: 'Gewitter mit Hagel', 99: 'schweres Gewitter mit Hagel' };
+async function getWeather(city) {
+  let loc;
+  if (!city && db.prefs.lat != null) loc = { latitude: db.prefs.lat, longitude: db.prefs.lon, name: db.prefs.city || 'Mein Standort', country: '' };
+  else {
+    city = (city || db.prefs.city || 'Berlin').trim();
+    const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name=' + encodeURIComponent(city))).json();
+    loc = g.results && g.results[0]; if (!loc) throw new Error(`Ort „${city}“ wurde nicht gefunden.`);
+  }
+  const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`)).json();
+  if (!w.current) throw new Error('Wetterdienst lieferte keine Daten.');
+  return { city: loc.name, country: loc.country,
+    now: { temp: Math.round(w.current.temperature_2m), feels: Math.round(w.current.apparent_temperature), humidity: w.current.relative_humidity_2m, wind: Math.round(w.current.wind_speed_10m), text: WMO[w.current.weather_code] || 'unbekannt' },
+    days: w.daily.time.map((d, i) => ({ date: d, min: Math.round(w.daily.temperature_2m_min[i]), max: Math.round(w.daily.temperature_2m_max[i]), rain: w.daily.precipitation_probability_max[i], text: WMO[w.daily.weather_code[i]] || 'unbekannt' })) };
+}
+async function getNews() {
+  const r = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml'));
+  const j = await r.json(); if (j.status !== 'ok') throw new Error('Nachrichtendienst nicht erreichbar.');
+  return j.items.slice(0, 8).map(i => ({ title: i.title, link: i.link, date: i.pubDate }));
+}
+
+const obj = (properties, required = []) => ({ type: 'object', properties, required });
+const S = d => ({ type: 'string', description: d });
+const TOOLS = [
+  { name: 'create_task', description: 'Erstellt eine Aufgabe.', input_schema: obj({ title: S('Titel'), due: S('Optional: ISO-Datum') }, ['title']) },
+  { name: 'list_tasks', description: 'Listet Aufgaben.', input_schema: obj({ include_done: { type: 'boolean' } }) },
+  { name: 'complete_task', description: 'Markiert eine Aufgabe als erledigt (ID oder Titelteil).', input_schema: obj({ ref: S('ID oder Titelteil') }, ['ref']) },
+  { name: 'add_note', description: 'Speichert eine Notiz.', input_schema: obj({ text: S('Inhalt') }, ['text']) },
+  { name: 'list_notes', description: 'Listet Notizen.', input_schema: obj({}) },
+  { name: 'set_reminder', description: 'Setzt eine Erinnerung. JARVIS meldet sich, solange diese Seite geöffnet ist.', input_schema: obj({ text: S('Woran erinnert werden soll'), when: S('Lokale Zeit YYYY-MM-DDTHH:MM:SS') }, ['text', 'when']) },
+  { name: 'list_reminders', description: 'Listet offene Erinnerungen.', input_schema: obj({}) },
+  { name: 'add_event', description: 'Legt einen Termin im lokalen Kalender an (kein externer Kalender angebunden).', input_schema: obj({ title: S('Titel'), start: S('Lokale Zeit YYYY-MM-DDTHH:MM:SS'), end: S('Optional: Ende') }, ['title', 'start']) },
+  { name: 'list_events', description: 'Listet Termine, optional für ein Datum.', input_schema: obj({ date: S('Optional: YYYY-MM-DD') }) },
+  { name: 'get_weather', description: 'Aktuelles Wetter und 3-Tage-Vorhersage.', input_schema: obj({ city: S('Optional: Stadt') }) },
+  { name: 'get_news', description: 'Aktuelle Nachrichtenschlagzeilen.', input_schema: obj({}) },
+  { name: 'remember_preference', description: 'Merkt sich eine Nutzerpräferenz (name, city oder frei).', input_schema: obj({ key: S('Schlüssel'), value: S('Wert') }, ['key', 'value']) }
+];
+const HANDLERS = {
+  async create_task({ title, due }) { const t = { id: uid(), title, due: due || null, done: false, created: new Date().toISOString() }; db.tasks.push(t); log('Aufgabe erstellt: ' + title); return { ok: true, task: t }; },
+  async list_tasks({ include_done }) { return db.tasks.filter(t => include_done || !t.done); },
+  async complete_task({ ref }) { const r = String(ref).toLowerCase(); const t = db.tasks.find(x => !x.done && (x.id === ref || x.title.toLowerCase().includes(r))); if (!t) throw new Error('Keine passende offene Aufgabe gefunden.'); t.done = true; log('Aufgabe erledigt: ' + t.title); return { ok: true, task: t }; },
+  async add_note({ text }) { const n = { id: uid(), text, created: new Date().toISOString() }; db.notes.push(n); log('Notiz gespeichert'); return { ok: true, note: n }; },
+  async list_notes() { return db.notes; },
+  async set_reminder({ text, when }) { const d = new Date(when); if (isNaN(d)) throw new Error('Ungültiger Zeitpunkt.'); const r = { id: uid(), text, when: d.toISOString(), done: false }; db.reminders.push(r); log(`Erinnerung für ${fmt(d, { dateStyle: 'short', timeStyle: 'short' })}: ${text}`); return { ok: true, reminder: r, local_time: fmt(d, { dateStyle: 'full', timeStyle: 'short' }) }; },
+  async list_reminders() { return db.reminders.filter(r => !r.done).map(r => ({ ...r, local_time: fmt(r.when, { dateStyle: 'short', timeStyle: 'short' }) })); },
+  async add_event({ title, start, end }) { const s = new Date(start); if (isNaN(s)) throw new Error('Ungültiger Beginn.'); const e = end ? new Date(end) : null; const ev = { id: uid(), title, start: s.toISOString(), end: e && !isNaN(e) ? e.toISOString() : null }; db.events.push(ev); log('Termin angelegt: ' + title); return { ok: true, event: ev }; },
+  async list_events({ date }) { const day = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: TZ }); return db.events.filter(e => !date || day(e.start) === date).sort((a, b) => a.start.localeCompare(b.start)).map(e => ({ ...e, local_time: fmt(e.start, { dateStyle: 'short', timeStyle: 'short' }) })); },
+  async get_weather({ city }) { return getWeather(city); },
+  async get_news() { return getNews(); },
+  async remember_preference({ key, value }) { db.prefs[String(key).slice(0, 40)] = String(value).slice(0, 200); log('Präferenz gemerkt: ' + key); save(); return { ok: true }; }
+};
+const sessions = new Map();
+function systemPrompt() {
+  return `Du bist JARVIS, der persönliche KI-Assistent des Nutzers${db.prefs.name ? ' (' + db.prefs.name + ')' : ''}. Du läufst als Dashboard mit Sprachsteuerung im Browser.
+Aktuell: ${fmt(new Date(), { dateStyle: 'full', timeStyle: 'short' })} (${TZ}).
+Gespeicherte Präferenzen: ${JSON.stringify(db.prefs)}.
+Verhalten:
+- Antworte auf Deutsch, ruhig, höflich, technisch kompetent, kurz und präzise (meist 1–3 Sätze). Deine Antworten werden vorgelesen: kein Markdown, keine Aufzählungszeichen, keine URLs vorlesen.
+- Nutze deine Werkzeuge, statt zu raten. Für Aufgaben, Termine, Wetter, News niemals etwas erfinden.
+- Frage nicht bei Kleinigkeiten nach, wähle sinnvolle Standardwerte und sag kurz, was du getan hast. Relative Zeitangaben rechnest du selbst in konkrete Zeitpunkte um; „früh“ ist 07:00.
+- Du kannst in dieser Version keine Programme starten, keine Dateien suchen und keine Webseiten laden. Wenn dir eine Fähigkeit fehlt (z. B. externer Kalender, E-Mail), sag das offen und simuliere nichts.
+- Bei Fehlern erkläre verständlich, was schiefging.`;
+}
+async function claude(body) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': getKey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 401 ? 'Der API-Schlüssel wurde abgelehnt. Klicke oben auf „KI verbunden“, um ihn zu ändern.' : `Claude API (${r.status}): ${(j.error && j.error.message) || 'unbekannter Fehler'}`);
+  return j;
+}
+async function chatLocal(sid, text) {
+  if (!getKey()) throw new Error('Kein API-Schlüssel. Klicke oben auf „API-Key fehlt“ und füge ihn ein.');
+  const msgs = [...(sessions.get(sid) || []), { role: 'user', content: text }]; const used = []; let reply = '';
+  for (let i = 0; i < 8; i++) {
+    const res = await claude({ model: MODEL, max_tokens: 1024, system: systemPrompt(), tools: TOOLS, messages: msgs });
+    msgs.push({ role: 'assistant', content: res.content });
+    const uses = res.content.filter(b => b.type === 'tool_use');
+    if (!uses.length) { reply = res.content.filter(b => b.type === 'text').map(b => b.text).join(' ').trim(); break; }
+    const results = [];
+    for (const u of uses) {
+      let content, is_error = false;
+      try { const out = await HANDLERS[u.name](u.input || {}); used.push(u.name); content = JSON.stringify(out).slice(0, 12000); } catch (e) { is_error = true; content = 'Fehler: ' + e.message; }
+      results.push({ type: 'tool_result', tool_use_id: u.id, content, ...(is_error ? { is_error: true } : {}) });
+    }
+    msgs.push({ role: 'user', content: results });
+  }
+  while (msgs.length > 30 || (msgs.length && !(msgs[0].role === 'user' && typeof msgs[0].content === 'string'))) msgs.shift();
+  sessions.set(sid, msgs);
+  return { reply: reply || 'Dazu habe ich keine Antwort erzeugen können.', tools: used, pending: [] };
+}
+const t0 = Date.now();
+async function api(path, opt = {}) {
+  const m = opt.method || 'GET', b = opt.body || {}; let x;
+  if (path === '/status') return { apiKey: !!getKey(), model: MODEL, webSearch: false, mem: performance.memory ? Math.round(performance.memory.usedJSHeapSize / performance.memory.jsHeapSizeLimit * 100) : 0, load: 0, uptime: Math.round((Date.now() - t0) / 1000), prefs: db.prefs };
+  if (path === '/weather') return getWeather();
+  if (path === '/news') return getNews();
+  if (path === '/activity') return db.activity.slice(0, 15);
+  if (path === '/tasks' && m === 'GET') return db.tasks;
+  if (path === '/tasks' && m === 'POST') return (await HANDLERS.create_task({ title: String(b.title).slice(0, 200) })).task;
+  if ((x = path.match(/^\/tasks\/(\w+)$/))) {
+    const t = db.tasks.find(t => t.id === x[1]); if (!t) throw new Error('Aufgabe nicht gefunden.');
+    if (m === 'PATCH') { t.done = !!b.done; log((t.done ? 'Aufgabe erledigt: ' : 'Aufgabe wieder geöffnet: ') + t.title); return t; }
+    if (m === 'DELETE') { db.tasks = db.tasks.filter(y => y.id !== t.id); save(); return { ok: true }; }
+  }
+  if (path === '/reminders/due') { const due = db.reminders.filter(r => !r.done && new Date(r.when) <= new Date()); if (due.length) { due.forEach(r => r.done = true); save(); } return due; }
+  if (path === '/chat') return chatLocal(b.sid, b.text);
+  throw new Error('Unbekannter Endpunkt.');
+}
+setTimeout(() => { const p = document.getElementById('pillApi'); p.style.cursor = 'pointer'; p.title = 'API-Schlüssel ändern'; p.onclick = setKey; }, 0);
+
+'use strict';
+const $ = s => document.querySelector(s);
+const SID = localStorage.getItem('jsid') || (() => { const s = Math.random().toString(36).slice(2, 12); localStorage.setItem('jsid', s); return s; })();
+let prefs = { name: '', city: '' };
+
+/* ---------- Uhr & Begrüßung ---------- */
+function tick() {
+  const d = new Date(), h = d.getHours();
+  $('#clock').textContent = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  $('#date').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const g = h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
+  $('#greet').textContent = g + (prefs.name ? ', ' + prefs.name : '');
+}
+setInterval(tick, 1000); tick();
+
+/* ---------- Orb ---------- */
+let orbState = 'idle', micOn = false, awaiting = false;
+const LABEL = { idle: 'Bereit', listening: 'Ich höre zu …', thinking: 'Denke nach …', speaking: 'Spreche …' };
+function setOrb(s) {
+  orbState = s;
+  $('#orbState').textContent = s === 'idle' && micOn ? 'Warte auf „Hey Jarvis“' : LABEL[s];
+}
+const cv = $('#orb'), cx = cv.getContext('2d');
+let W = 0, H = 0, t = 0, amp = 0.25;
+function resize() {
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  cv.width = r.width * d; cv.height = r.height * d; W = r.width; H = r.height;
+  cx.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+const COL = { idle: [0, 190, 255], listening: [80, 255, 220], thinking: [110, 150, 255], speaking: [25, 225, 255] };
+const TARGET = { idle: .25, listening: .6, thinking: .45, speaking: .95 };
+function draw() {
+  t += 0.016;
+  const c = COL[orbState]; amp += (TARGET[orbState] - amp) * 0.05;
+  const col = a => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  cx.clearRect(0, 0, W, H);
+  const x = W / 2, y = H / 2, R = Math.min(W, H) * 0.27;
+  const g = cx.createRadialGradient(x, y, R * 0.2, x, y, R * 2);
+  g.addColorStop(0, col(0.12 + 0.3 * amp)); g.addColorStop(1, col(0));
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  const spin = orbState === 'thinking' ? 3 : 1;
+  for (let i = 0; i < 4; i++) {
+    const r = R * (0.95 + i * 0.22) + Math.sin(t * 2 + i) * R * 0.04 * amp;
+    cx.beginPath(); cx.lineWidth = i === 0 ? 2 : 1.2; cx.strokeStyle = col(0.55 - i * 0.1);
+    cx.setLineDash([R * 0.18 * (i + 1), R * 0.09 * (i + 1)]);
+    cx.lineDashOffset = -t * 40 * (i % 2 ? -1 : 1) * spin;
+    cx.arc(x, y, r, 0, Math.PI * 2); cx.stroke();
+  }
+  cx.setLineDash([]);
+  cx.beginPath();
+  for (let a = 0; a <= 160; a++) {
+    const ang = a / 160 * Math.PI * 2;
+    const n = Math.sin(ang * 6 + t * 3) * 0.5 + Math.sin(ang * 11 - t * 4.2) * 0.5;
+    const r = R * 0.72 + n * R * 0.14 * amp;
+    const px = x + Math.cos(ang) * r, py = y + Math.sin(ang) * r;
+    a ? cx.lineTo(px, py) : cx.moveTo(px, py);
+  }
+  cx.closePath(); cx.lineWidth = 2.5; cx.strokeStyle = col(0.95);
+  cx.shadowColor = col(1); cx.shadowBlur = 18; cx.stroke(); cx.shadowBlur = 0;
+  const core = cx.createRadialGradient(x, y, 0, x, y, R * 0.55);
+  core.addColorStop(0, col(0.85)); core.addColorStop(0.5, col(0.25 + 0.2 * amp)); core.addColorStop(1, col(0));
+  cx.fillStyle = core; cx.beginPath(); cx.arc(x, y, R * (0.5 + 0.05 * Math.sin(t * 4) * amp), 0, Math.PI * 2); cx.fill();
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* ---------- Chat-UI ---------- */
+const logEl = $('#log');
+function addMsg(kind, text, tools) {
+  const d = document.createElement('div'); d.className = 'msg ' + kind; d.textContent = text;
+  if (tools && tools.length) { const s = document.createElement('span'); s.className = 'tools'; s.textContent = 'Genutzt: ' + [...new Set(tools)].join(', '); d.appendChild(s); }
+  logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight; return d;
+}
+function addConfirm(p) {
+  const d = document.createElement('div'); d.className = 'confirm';
+  d.textContent = 'Bestätigung erforderlich: ' + p.description;
+  const row = document.createElement('div'); row.className = 'row';
+  const ok = document.createElement('button'); ok.className = 'btn small'; ok.textContent = 'Bestätigen';
+  const no = document.createElement('button'); no.className = 'btn small ghost'; no.textContent = 'Abbrechen';
+  const decide = async approve => {
+    ok.disabled = no.disabled = true;
+    try { const r = await api('/confirm', { method: 'POST', body: { id: p.id, approve } }); d.remove(); addMsg('system', r.message); }
+    catch (e) { d.remove(); addMsg('error', e.message); }
+    refreshLight();
+  };
+  ok.onclick = () => decide(true); no.onclick = () => decide(false);
+  row.append(ok, no); d.appendChild(row); logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+}
+
+/* ---------- Sprachausgabe (unterbrechbar) ---------- */
+let ttsOn = localStorage.getItem('tts') !== '0', speaking = false, voice = null, speakId = 0;
+const hasTTS = 'speechSynthesis' in window;
+function pickVoice() {
+  if (!hasTTS) return;
+  const vs = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('de'));
+  voice = vs.find(v => /natural|neural|premium|enhanced|google/i.test(v.name)) || vs[0] || null;
+}
+if (hasTTS) { speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); }
+function stopSpeaking() {
+  speakId++;
+  if (hasTTS) speechSynthesis.cancel();
+  if (speaking) { speaking = false; setOrb(awaiting ? 'listening' : 'idle'); }
+}
+function speak(text) {
+  if (!hasTTS || !ttsOn) return false;
+  stopSpeaking();
+  const clean = text.replace(/https?:\/\/\S+/g, '').replace(/[*_`#>]/g, '');
+  const parts = (clean.match(/[^.!?\n]+[.!?]*/g) || []).map(s => s.trim()).filter(Boolean);
+  if (!parts.length) return false;
+  const my = ++speakId; speaking = true; setOrb('speaking');
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p);
+    u.lang = 'de-DE'; if (voice) u.voice = voice; u.rate = 1.02; u.pitch = 0.9;
+    if (i === parts.length - 1) u.onend = u.onerror = () => { if (my === speakId) { speaking = false; setOrb('idle'); } };
+    speechSynthesis.speak(u);
+  });
+  return true;
+}
+function updateTtsBtn() { $('#btnTts').textContent = ttsOn ? '🔊 Stimme an' : '🔇 Stimme aus'; $('#btnTts').classList.toggle('on', ttsOn); }
+$('#btnTts').onclick = () => { ttsOn = !ttsOn; localStorage.setItem('tts', ttsOn ? '1' : '0'); if (!ttsOn) stopSpeaking(); updateTtsBtn(); };
+$('#btnStop').onclick = () => { stopSpeaking(); awaiting = false; setOrb('idle'); };
+updateTtsBtn();
+
+/* ---------- Senden ---------- */
+let busy = false;
+async function send(text) {
+  text = (text || '').trim(); if (!text || busy) return;
+  busy = true; awaiting = false; stopSpeaking();
+  addMsg('user', text); setOrb('thinking');
+  try {
+    const r = await api('/chat', { method: 'POST', body: { sid: SID, text } });
+    addMsg('jarvis', r.reply, r.tools);
+    (r.pending || []).forEach(addConfirm);
+    if (!speak(r.reply)) setOrb('idle');
+    refreshLight();
+  } catch (e) {
+    addMsg('error', e.message); setOrb('idle');
+  } finally { busy = false; }
+}
+$('#form').onsubmit = e => { e.preventDefault(); const v = $('#input').value; $('#input').value = ''; send(v); };
+
+/* ---------- Spracheingabe + Wake Word ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, awaitTimer = null;
+const WAKE = /(?:\b(?:hey|hallo|hi|ok|okay)\s+)?\b(?:j|dsch)arvis\b[\s,.!?:;-]*(.*)$/i;
+function setMicPill(text, cls) { const p = $('#pillMic'); p.textContent = text; p.className = 'pill ' + (cls || ''); }
+function handleSpeech(raw) {
+  const text = raw.trim(); if (!text) return;
+  const m = text.match(WAKE);
+  if (speaking) {
+    // Eigene Stimme nicht als Eingabe werten; Wake Word oder „Stopp“ unterbricht.
+    if (m) stopSpeaking(); else if (/^(stopp|stop|halt)\b/i.test(text)) { stopSpeaking(); return; } else return;
+  }
+  if (m) {
+    const cmd = m[1].trim();
+    if (cmd) { send(cmd); return; }
+    awaiting = true; setOrb('listening');
+    clearTimeout(awaitTimer); awaitTimer = setTimeout(() => { awaiting = false; if (!speaking && !busy) setOrb('idle'); }, 10000);
+    return;
+  }
+  if (awaiting) { clearTimeout(awaitTimer); send(text); }
+}
+function startMic() {
+  if (!SR) { addMsg('error', 'Dieser Browser unterstützt keine Spracherkennung. Bitte Chrome, Edge oder Safari nutzen. Die Texteingabe funktioniert weiterhin.'); return; }
+  rec = new SR(); rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) handleSpeech(e.results[i][0].transcript); };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      stopMic(); addMsg('error', 'Mikrofonzugriff wurde verweigert. Bitte in den Browser-Einstellungen erlauben (Seite muss über localhost oder HTTPS geöffnet sein).');
+    } else if (e.error === 'audio-capture') { stopMic(); addMsg('error', 'Kein Mikrofon gefunden.'); }
+  };
+  rec.onend = () => { if (micOn) setTimeout(() => { try { rec.start(); } catch { /* läuft bereits */ } }, 300); };
+  micOn = true;
+  try { rec.start(); } catch { /* ignorieren */ }
+  $('#btnMic').textContent = '🎙 Zuhören beenden'; $('#btnMic').classList.add('on');
+  setMicPill('Mikro aktiv', 'ok'); setOrb(orbState === 'idle' ? 'idle' : orbState);
+}
+function stopMic() {
+  micOn = false; awaiting = false;
+  try { rec && rec.stop(); } catch { /* ignorieren */ }
+  $('#btnMic').textContent = '🎙 Zuhören starten'; $('#btnMic').classList.remove('on');
+  setMicPill('Mikro aus'); if (orbState === 'listening') setOrb('idle'); else setOrb(orbState);
+}
+$('#btnMic').onclick = () => micOn ? stopMic() : startMic();
+// Orb antippen = sofort sprechen (ohne Wake Word)
+cv.onclick = () => {
+  if (!SR) return addMsg('error', 'Keine Spracherkennung in diesem Browser verfügbar.');
+  if (!micOn) startMic();
+  stopSpeaking(); awaiting = true; setOrb('listening');
+  clearTimeout(awaitTimer); awaitTimer = setTimeout(() => { awaiting = false; if (!speaking && !busy) setOrb('idle'); }, 10000);
+};
+if (!SR) setMicPill('Kein Mikro-Support', 'warn');
+
+/* ---------- Schnellzugriffe ---------- */
+[['📋 Was steht heute an?', 'Was steht heute an? Fasse meine Termine und offenen Aufgaben zusammen.'],
+ ['🌤 Wetter', 'Wie wird das Wetter heute?'],
+ ['📰 Nachrichten', 'Fasse die wichtigsten Nachrichten kurz zusammen.'],
+ ['🗓 Tagesplanung', 'Erstelle mir eine sinnvolle Tagesplanung aus meinen Terminen und Aufgaben.'],
+ ['💻 Systemstatus', 'Wie ist der Systemstatus meines Rechners?']
+].forEach(([label, q]) => {
+  const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.textContent = label; b.onclick = () => send(q); $('#quick').appendChild(b);
+});
+
+/* ---------- Dashboard-Daten ---------- */
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); kids.forEach(k => e.append(k)); return e; };
+const hhmm = iso => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+async function loadStatus() {
+  try {
+    const s = await api('/status'); prefs = s.prefs || prefs; tick();
+    const a = $('#pillApi'); a.textContent = s.apiKey ? 'KI verbunden' : 'API-Key fehlt'; a.className = 'pill ' + (s.apiKey ? 'ok' : 'err');
+    const p = $('#pillSys'); p.textContent = 'System online'; p.className = 'pill ok';
+    const bar = (label, v, suffix) => el('div', {}, el('div', { className: 'row' }, el('span', { textContent: label }), el('span', { textContent: v + suffix })), el('div', { className: 'bar' }, Object.assign(el('i'), { style: `width:${Math.min(100, v)}%` })));
+    const sys = $('#system'); sys.replaceChildren(
+      bar('Speicher', s.mem, ' %'), bar('CPU-Last (1 min)', Math.min(100, Math.round(s.load * 25)), ' %'),
+      el('div', { className: 'row' }, el('span', { textContent: 'Modell' }), el('span', { textContent: s.model })),
+      el('div', { className: 'row' }, el('span', { textContent: 'Websuche' }), el('span', { textContent: s.webSearch ? 'aktiv' : 'aus' })),
+      el('div', { className: 'row' }, el('span', { textContent: 'Laufzeit' }), el('span', { textContent: Math.floor(s.uptime / 60) + ' min' }))
+    );
+  } catch (e) { const p = $('#pillSys'); p.textContent = 'Offline'; p.className = 'pill err'; }
+}
+async function loadWeather() {
+  const box = $('#weather');
+  try {
+    const w = await api('/weather'); $('#wCity').textContent = w.city;
+    const now = el('div', { className: 'wnow' }, el('span', { className: 'wtemp', textContent: w.now.temp + '°' }), el('span', { textContent: `${w.now.text} · gefühlt ${w.now.feels}° · Wind ${w.now.wind} km/h · ${w.now.humidity} %` }));
+    const days = el('div', { className: 'wdays' }, ...w.days.map((d, i) => el('div', { className: 'wday' }, el('b', { textContent: i === 0 ? 'Heute' : new Date(d.date).toLocaleDateString('de-DE', { weekday: 'short' }) }), `${d.min}° / ${d.max}°`, el('br'), `Regen ${d.rain ?? 0} %`)));
+    box.replaceChildren(now, days); box.className = '';
+  } catch (e) { box.textContent = 'Wetter nicht verfügbar: ' + e.message; box.className = 'muted'; }
+}
+async function loadNews() {
+  const ul = $('#news');
+  try {
+    const n = await api('/news');
+    ul.replaceChildren(...n.map(i => el('li', {}, el('a', { href: i.link, target: '_blank', rel: 'noopener noreferrer', textContent: i.title }))));
+  } catch (e) { ul.replaceChildren(el('li', { className: 'muted', textContent: 'Nachrichten nicht verfügbar: ' + e.message })); }
+}
+async function loadTasks() {
+  try {
+    const ts = (await api('/tasks')).sort((a, b) => a.done - b.done);
+    $('#tasks').replaceChildren(...(ts.length ? ts : [{ none: 1 }]).map(t => {
+      if (t.none) return el('li', { className: 'muted', textContent: 'Keine Aufgaben.' });
+      const cb = el('input', { type: 'checkbox', checked: t.done });
+      cb.onchange = async () => { await api('/tasks/' + t.id, { method: 'PATCH', body: { done: cb.checked } }).catch(e => addMsg('error', e.message)); refreshLight(); };
+      const del = el('button', { className: 'del', title: 'Löschen', textContent: '×' });
+      del.onclick = async () => { await api('/tasks/' + t.id, { method: 'DELETE' }).catch(e => addMsg('error', e.message)); refreshLight(); };
+      return el('li', { className: t.done ? 'done' : '' }, cb, el('span', { textContent: t.title + (t.due ? ' (' + t.due + ')' : '') }), del);
+    }));
+  } catch (e) { $('#tasks').replaceChildren(el('li', { className: 'muted', textContent: e.message })); }
+}
+async function loadActivity() {
+  try {
+    const a = await api('/activity');
+    $('#activity').replaceChildren(...(a.length ? a : [{ none: 1 }]).map(x => x.none ? el('li', { className: 'muted', textContent: 'Noch keine Aktivitäten.' }) : el('li', {}, el('time', { textContent: hhmm(x.t) }), el('span', { textContent: x.text }))));
+  } catch { /* still */ }
+}
+const refreshLight = () => { loadTasks(); loadActivity(); };
+$('#taskForm').onsubmit = async e => {
+  e.preventDefault(); const v = $('#taskInput').value.trim(); if (!v) return; $('#taskInput').value = '';
+  try { await api('/tasks', { method: 'POST', body: { title: v } }); } catch (er) { addMsg('error', er.message); }
+  refreshLight();
+};
+
+/* ---------- Erinnerungen ---------- */
+async function pollReminders() {
+  try {
+    const due = await api('/reminders/due');
+    for (const r of due) {
+      const text = 'Erinnerung: ' + r.text;
+      addMsg('jarvis', text); speak(text);
+      if ('Notification' in window && Notification.permission === 'granted') new Notification('JARVIS', { body: r.text });
+    }
+    if (due.length) loadActivity();
+  } catch { /* beim nächsten Intervall erneut */ }
+}
+if ('Notification' in window && Notification.permission === 'default') {
+  document.addEventListener('click', () => Notification.requestPermission().catch(() => {}), { once: true });
+}
+
+/* ---------- Start ---------- */
+(async function init() {
+  await loadStatus();
+  addMsg('system', 'JARVIS bereit. Schreibe etwas, tippe auf die Kugel oder starte das Zuhören und sage „Hey Jarvis“.');
+  if (!$('#pillApi').classList.contains('ok')) addMsg('error', 'Noch kein API-Schlüssel. Klicke oben auf „API-Key fehlt“ und füge deinen Claude-Schlüssel ein (console.anthropic.com).');
+  loadWeather(); loadNews(); refreshLight();
+  setInterval(loadStatus, 30000); setInterval(loadWeather, 15 * 60000); setInterval(loadNews, 10 * 60000); setInterval(pollReminders, 15000);
+})();
+
+/* ---------- Wetter: Stadt ändern / Standort ---------- */
+$('#wForm').onsubmit = e => {
+  e.preventDefault(); const v = $('#wInput').value.trim(); if (!v) return;
+  db.prefs.city = v; delete db.prefs.lat; delete db.prefs.lon; save(); $('#wInput').value = ''; $('#weather').textContent = 'Lade …'; loadWeather();
+};
+$('#wLoc').onclick = () => {
+  if (!navigator.geolocation) return addMsg('error', 'Standortbestimmung wird von diesem Browser nicht unterstützt. Gib stattdessen eine Stadt ein.');
+  navigator.geolocation.getCurrentPosition(p => {
+    db.prefs.lat = p.coords.latitude; db.prefs.lon = p.coords.longitude; db.prefs.city = 'Mein Standort'; save(); loadWeather();
+  }, () => addMsg('error', 'Standortzugriff wurde nicht erlaubt. Gib stattdessen eine Stadt ein.'), { timeout: 10000 });
+};
+
+
+/* iOS: Sprachausgabe muss einmal durch eine Berührung freigeschaltet werden */
+document.addEventListener('pointerdown', function unlockTts() {
+  if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+  document.removeEventListener('pointerdown', unlockTts);
+}, { once: true });
+</script>
+</body>
+</html>
